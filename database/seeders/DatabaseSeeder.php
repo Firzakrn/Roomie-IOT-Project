@@ -1,11 +1,10 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\\Seeders;
 
-use App\Models\Room;
-use App\Models\User;
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
+use App\\Models\\Room;
+use App\\Models\\User;
+use Illuminate\\Database\\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -46,11 +45,12 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Ruang kelas + token QR.
+     * Ruang kelas + token QR deterministik.
      *
-     * firstOrCreate dipakai DELIBERAT untuk room: qr_token dicetak ke kertas
-     * dan ditempel di pintu. Kalau seeder mengacak ulang token pada penulisan
-     * ulang, semua label yang sudah tercetak jadi mati tanpa sebab.
+     * Token dibuat dari kode ruang dan APP_KEY menggunakan HMAC-SHA256.
+     * Hasilnya konsisten untuk ruang dan APP_KEY yang sama. firstOrCreate
+     * tetap dipakai agar token ruang yang sudah tersimpan/tercetak tidak
+     * berubah setiap kali seeder dijalankan.
      */
     private function seedRooms(): void
     {
@@ -68,7 +68,11 @@ class DatabaseSeeder extends Seeder
                     'building' => $room['building'],
                     'floor' => $room['floor'],
                     'capacity' => $room['capacity'],
-                    'qr_token' => Str::random(32),
+                    'qr_token' => hash_hmac(
+                        'sha256',
+                        'roomie:room:' . $room['code'],
+                        (string) config('app.key')
+                    ),
                     'is_active' => true,
                 ]
             );
